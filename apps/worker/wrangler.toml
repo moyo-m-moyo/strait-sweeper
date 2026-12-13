@@ -1,0 +1,8 @@
+name = "strait-sweeper-stats"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hormuz-stats-db"
+database_id = "5183bbd1-63ef-4d9e-9496-8bfa4e113f1e"

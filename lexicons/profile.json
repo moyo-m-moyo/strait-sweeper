@@ -1,0 +1,25 @@
+{
+  "lexicon": 1,
+  "id": "io.github.moyo-m-moyo.straitsweeper.profile",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": ["achievements", "totalPlays", "totalClears", "totalSweptNm2", "updatedAt"],
+        "properties": {
+          "achievements": {
+            "type": "array",
+            "maxLength": 64,
+            "items": { "type": "string", "maxLength": 64 }
+          },
+          "totalPlays": { "type": "integer", "minimum": 0 },
+          "totalClears": { "type": "integer", "minimum": 0 },
+          "totalSweptNm2": { "type": "integer", "minimum": 0, "description": "0.01 NM2単位の整数値" },
+          "updatedAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

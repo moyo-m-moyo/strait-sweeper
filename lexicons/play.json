@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "io.github.moyo-m-moyo.straitsweeper.play",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["mode", "difficulty", "cols", "rows", "mines", "cleared", "sweptNm2", "elapsedMs", "createdAt"],
+        "properties": {
+          "mode": { "type": "string", "knownValues": ["normal", "training"] },
+          "difficulty": { "type": "string", "maxLength": 32 },
+          "cols": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "rows": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "mines": { "type": "integer", "minimum": 1, "maximum": 999 },
+          "cleared": { "type": "boolean" },
+          "sweptNm2": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "0.01 NM2単位の整数値" },
+          "elapsedMs": { "type": "integer", "minimum": 0, "maximum": 86400000 },
+          "chords": { "type": "integer", "minimum": 0 },
+          "flags": { "type": "integer", "minimum": 0 },
+          "seed": { "type": "string", "maxLength": 64 },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

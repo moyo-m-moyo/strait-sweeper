@@ -1,0 +1,14 @@
+{
+  "client_id": "https://moyo-m-moyo.github.io/strait-sweeper/client-metadata.json",
+  "client_name": "Strait Sweeper",
+  "client_uri": "https://moyo-m-moyo.github.io/strait-sweeper/",
+  "redirect_uris": [
+    "https://moyo-m-moyo.github.io/strait-sweeper/"
+  ],
+  "scope": "atproto transition:generic",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "application_type": "web",
+  "dpop_bound_access_tokens": true
+}

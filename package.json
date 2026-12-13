@@ -1,0 +1,10 @@
+{
+  "name": "strait-sweeper",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:worker": "pnpm --filter worker dev",
+    "build:web": "pnpm --filter web build",
+    "test:web": "pnpm --filter web test"
+  }
+}
