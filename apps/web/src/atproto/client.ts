@@ -1,5 +1,6 @@
 import { Agent } from '@atproto/api';
 import { BrowserOAuthClient, type OAuthSession } from '@atproto/oauth-client-browser';
+import type { PlayerStats } from '../core/types';
 
 export const PLAY_COLLECTION = 'io.github.moyo-m-moyo.straitsweeper.play';
 export const PROFILE_COLLECTION = 'io.github.moyo-m-moyo.straitsweeper.profile';
@@ -30,14 +31,8 @@ async function getOAuthClient(): Promise<BrowserOAuthClient> {
     window.location.hostname === '[::1]';
 
   oauthClient = isLoopback
-    ? new BrowserOAuthClient({
-        handleResolver: 'https://bsky.social',
-        clientMetadata: undefined,
-      })
-    : await BrowserOAuthClient.load({
-        clientId: PROD_CLIENT_ID,
-        handleResolver: 'https://bsky.social',
-      });
+    ? new BrowserOAuthClient({ handleResolver: 'https://bsky.social', clientMetadata: undefined })
+    : await BrowserOAuthClient.load({ clientId: PROD_CLIENT_ID, handleResolver: 'https://bsky.social' });
   return oauthClient;
 }
 
@@ -77,4 +72,55 @@ export async function savePlayRecord(payload: PlayPayload): Promise<string> {
     },
   });
   return res.data.uri;
+}
+
+export async function saveProfileRecord(stats: PlayerStats): Promise<void> {
+  if (!currentSession) return;
+  const agent = new Agent(currentSession);
+  await agent.com.atproto.repo.putRecord({
+    repo: currentSession.did,
+    collection: PROFILE_COLLECTION,
+    rkey: 'self',
+    record: {
+      $type: PROFILE_COLLECTION,
+      achievements: Object.keys(stats.unlocked),
+      totalPlays: stats.totalPlays,
+      totalClears: stats.totalClears,
+      totalSweptNm2: Math.round(stats.totalSweptArea * 100),
+      updatedAt: new Date().toISOString(),
+    },
+  });
+}
+
+export async function loadProfileRecord(): Promise<{
+  achievements: string[];
+  totalPlays: number;
+  totalClears: number;
+  totalSweptNm2: number;
+} | null> {
+  if (!currentSession) return null;
+  const agent = new Agent(currentSession);
+  try {
+    const res = await agent.com.atproto.repo.getRecord({
+      repo: currentSession.did,
+      collection: PROFILE_COLLECTION,
+      rkey: 'self',
+    });
+    const v = res.data.value as Record<string, unknown>;
+    return {
+      achievements: Array.isArray(v.achievements) ? v.achievements.filter((x): x is string => typeof x === 'string') : [],
+      totalPlays: typeof v.totalPlays === 'number' ? v.totalPlays : 0,
+      totalClears: typeof v.totalClears === 'number' ? v.totalClears : 0,
+      totalSweptNm2: typeof v.totalSweptNm2 === 'number' ? v.totalSweptNm2 : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function postShareToBluesky(text: string): Promise<string> {
+  if (!currentSession) throw new Error('Not signed in');
+  const agent = new Agent(currentSession);
+  const res = await agent.post({ text, createdAt: new Date().toISOString() });
+  return res.uri;
 }

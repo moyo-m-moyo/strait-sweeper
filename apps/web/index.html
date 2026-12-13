@@ -3,10 +3,163 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Strait Sweeper</title>
+    <title>Strait Sweeper｜ホルムズ海峡掃海作戦</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-row">
+          <div class="title-group">
+            <span aria-hidden="true">⚓</span>
+            <h1 class="app-title">Strait Sweeper</h1>
+            <span id="grid-size-badge" class="grid-badge">8×10</span>
+          </div>
+          <div class="diff-group" role="group" aria-label="難易度選択">
+            <button type="button" class="diff-btn active" data-diff="beginner">初級</button>
+            <button type="button" class="diff-btn" data-diff="intermediate">中級</button>
+            <button type="button" class="diff-btn" data-diff="expert">上級</button>
+          </div>
+        </div>
+        <div class="header-row">
+          <div class="counter-box" aria-label="残り地雷数"><span>🚩</span><span id="mines-left">010</span></div>
+          <div class="controls-center">
+            <button type="button" id="btn-reset" class="ctrl-btn"><span id="status-icon">🙂</span><span>リセット</span></button>
+            <button type="button" id="btn-mode" class="ctrl-btn mode-flick"><span id="mode-icon">👆</span><span id="mode-label">フリック</span></button>
+            <button type="button" id="btn-training" class="ctrl-btn"><span>🎓</span><span>演習</span></button>
+            <button type="button" id="btn-achievements" class="ctrl-btn ach-btn"><span>🏆</span><span id="header-ach-count">0/28</span></button>
+            <button type="button" id="btn-atproto" class="ctrl-btn" aria-label="Bluesky連携"><span>🦋</span></button>
+          </div>
+          <div class="counter-box right" aria-label="経過時間"><span>⏱️</span><span id="timer">000</span></div>
+        </div>
+        <div id="ticker-bar" class="ticker-bar" role="button" tabindex="0">
+          <div class="ticker-left">
+            <span id="ticker-global-rate" class="global-rate-pill">国際航路 --%</span>
+            <span class="ticker-metric">🛢️$<span id="ticker-brent">112.5</span><span id="ticker-arrow" class="delta-flat">→</span></span>
+            <span id="ticker-crisis-pill" class="crisis-pill pill-warn">危機35</span>
+          </div>
+          <div class="ticker-right"><span id="ticker-swept">掃海 0% (0.0 NM²)</span></div>
+        </div>
+        <div id="training-bar" class="training-bar hidden">
+          <div class="training-row">
+            <div class="legend-wrap"><span>0%</span><span class="legend-grad"></span><span>100%</span></div>
+            <div class="training-stats">
+              <span id="tr-safe">安全:0</span><span id="tr-mine">確雷:0</span>
+              <span id="tr-min">最小:--%</span><span id="tr-out">遠方:--%</span><span id="tr-mode">厳密</span>
+            </div>
+            <button type="button" id="btn-toggle-outside" class="mini-toggle-btn">遠方:ON</button>
+          </div>
+          <div id="tr-note" class="training-note">演習海域：戦績・国際統計の対象外</div>
+        </div>
+        <div id="status-banner" class="status-banner hidden" role="status"></div>
+      </div>
+    </header>
+    <main class="main-area">
+      <div id="board-viewport" class="board-viewport"><canvas id="board-canvas" aria-label="Strait Sweeper 盤面"></canvas></div>
+      <div id="scroll-rail" class="scroll-rail hidden"><div id="scroll-thumb" class="scroll-thumb"></div></div>
+    </main>
+    <footer class="app-footer"><span id="guide-text"><strong>未開封:</strong> ↑開封 / ←旗　<strong>数字:</strong> →一括開封　<strong>移動:</strong> 右バー or 2本指</span></footer>
+    <div id="flick-indicator" class="flick-indicator hidden"></div>
+    <div id="toast-container" class="toast-container"></div>
+    <div id="achievements-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title"><span>⚓</span> ホルムズ海峡 掃海司令部</h2>
+          <button type="button" id="btn-close-modal" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-tabs" role="tablist">
+          <button type="button" class="modal-tab-btn active" data-tab="economy">海運経済</button>
+          <button type="button" class="modal-tab-btn" data-tab="achievements">実績(<span id="tab-ach-count">0/28</span>)</button>
+          <button type="button" class="modal-tab-btn" data-tab="stats">戦績</button>
+          <button type="button" class="modal-tab-btn" data-tab="data">連携・管理</button>
+        </div>
+        <div class="modal-body">
+          <div id="tab-panel-economy" class="tab-panel">
+            <div class="global-card">
+              <div class="econ-status-head">
+                <strong style="font-size:11px;color:#0369a1;">🌍 国際ホルムズ海峡 航路稼働率（ATProto全艦隊集計）</strong>
+                <span id="global-rate-badge" class="lane-badge lane-safe">--%</span>
+              </div>
+              <div class="progress-track" style="background:rgba(2,132,199,0.2);margin-bottom:6px;"><div id="global-rate-bar" class="progress-fill" style="width:0%"></div></div>
+              <div id="global-rate-desc" class="data-desc">本日掃海: -- NM² / 目標 100 NM²｜累計出撃: --</div>
+            </div>
+            <div class="econ-status-card">
+              <div class="econ-status-head">
+                <strong style="font-size:11px;color:var(--text-sub);">個人戦区 航路ステータス</strong>
+                <span id="econ-lane-badge" class="lane-badge lane-warn">護送船団・暫定回廊</span>
+              </div>
+              <div id="econ-headline" class="econ-headline"></div>
+              <div class="crisis-meter-wrap">
+                <div class="crisis-meter-label"><span>海峡危機指数 (0〜100)</span><span id="econ-crisis-val" class="mono">35 / 100</span></div>
+                <div class="progress-track"><div id="econ-crisis-bar" class="progress-fill amber" style="width:35%"></div></div>
+              </div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-label">ブレント原油先物</div><div id="econ-brent" class="stat-value">$112.5</div></div>
+              <div class="stat-box"><div class="stat-label">VLCCタンカー通航率</div><div id="econ-transit" class="stat-value">68%</div></div>
+              <div class="stat-box"><div class="stat-label">ロイズ戦争保険料率</div><div id="econ-warrisk" class="stat-value">1.03%</div></div>
+              <div class="stat-box"><div class="stat-label">世界インフレ圧力(CPI)</div><div id="econ-cpi" class="stat-value">警戒</div></div>
+            </div>
+            <div class="history-box"><div class="history-head">海運・経済ニュース速報（直近20件）</div><div id="econ-history-list" class="history-list"></div></div>
+          </div>
+          <div id="tab-panel-achievements" class="tab-panel hidden">
+            <div class="ach-summary"><span>解除済みアチーブメント</span><strong id="modal-ach-summary" class="mono">0 / 28</strong></div>
+            <div class="ach-filter-row" id="ach-filter-row">
+              <button type="button" class="ach-filter-btn active" data-cat="all">すべて</button>
+              <button type="button" class="ach-filter-btn" data-cat="area">掃海面積</button>
+              <button type="button" class="ach-filter-btn" data-cat="victory">勝利</button>
+              <button type="button" class="ach-filter-btn" data-cat="skill">技術</button>
+              <button type="button" class="ach-filter-btn" data-cat="economy">経済</button>
+            </div>
+            <div id="achievements-list" class="ach-list"></div>
+          </div>
+          <div id="tab-panel-stats" class="tab-panel hidden">
+            <div class="rank-card">
+              <div class="rank-top"><span>現在の階級</span><span id="modal-rank-level" class="mono">Rank 0</span></div>
+              <div id="modal-rank-title" class="rank-title">見習い掃海員</div>
+              <div class="dual-bar-row"><div class="dual-bar-head"><span>勝利数進捗</span><span id="rank-wins-text" class="mono">0 / 3 勝</span></div><div class="progress-track" style="background:rgba(217,119,6,0.2);"><div id="rank-wins-bar" class="progress-fill amber" style="width:0%"></div></div></div>
+              <div class="dual-bar-row"><div class="dual-bar-head"><span>累計掃海面積進捗</span><span id="rank-area-text" class="mono">0.0 / 60 NM²</span></div><div class="progress-track" style="background:rgba(2,132,199,0.2);"><div id="rank-area-bar" class="progress-fill" style="width:0%"></div></div></div>
+              <div id="modal-rank-next" class="rank-next-note"></div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-label">完全啓開 / 出撃回数</div><div id="stat-clears-plays" class="stat-value">0 / 0</div></div>
+              <div class="stat-box"><div class="stat-label">勝率 / 暫定回廊確保</div><div id="stat-win-corridor" class="stat-value">0.0% / 0回</div></div>
+              <div class="stat-box"><div class="stat-label">現在連勝 / 最大連勝</div><div id="stat-streaks" class="stat-value">0 / 0</div></div>
+              <div class="stat-box"><div class="stat-label">累計掃海面積</div><div id="stat-total-area" class="stat-value">0.0 NM²</div></div>
+              <div class="stat-box"><div class="stat-label">累計開封マス</div><div id="stat-total-opened" class="stat-value">0</div></div>
+              <div class="stat-box"><div class="stat-label">累計旗 / 一括開封</div><div id="stat-flags-chords" class="stat-value">0 / 0</div></div>
+            </div>
+            <div class="diff-records">
+              <div class="diff-records-head">難易度別レコード（勝数 / 最速 / 最高掃海率）</div>
+              <div class="diff-record-row"><strong>初級</strong><span id="stat-diff-beginner" class="mono"></span></div>
+              <div class="diff-record-row"><strong>中級</strong><span id="stat-diff-intermediate" class="mono"></span></div>
+              <div class="diff-record-row"><strong>上級</strong><span id="stat-diff-expert" class="mono"></span></div>
+            </div>
+          </div>
+          <div id="tab-panel-data" class="tab-panel hidden">
+            <div class="data-section" style="padding-bottom:10px;border-bottom:1px solid var(--border);">
+              <h3 class="data-title">🦋 AT Protocol (Bluesky) 連携</h3>
+              <p class="data-desc">ログインすると通常作戦の結果と28実績が自分のPDSに公開レコードとして保存され、国際ホルムズ海峡の航路稼働率へ反映されます。</p>
+              <div id="atp-auth-area"></div>
+              <p class="data-desc"><a href="./terms.html" target="_blank" rel="noopener">利用規約</a> / <a href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
+            </div>
+            <div class="data-section">
+              <h3 class="data-title">ローカルバックアップ（JSON）</h3>
+              <div class="btn-row">
+                <button type="button" id="btn-export-copy" class="action-btn">📋 コピー</button>
+                <button type="button" id="btn-export-download" class="action-btn secondary">💾 保存</button>
+                <button type="button" id="btn-import-json" class="action-btn primary">📥 復元</button>
+              </div>
+              <textarea id="data-json-textarea" class="json-textarea" placeholder="JSONを貼り付けて復元"></textarea>
+              <div id="data-feedback" class="feedback-box hidden"></div>
+            </div>
+            <div class="data-section" style="padding-top:10px;border-top:1px solid var(--border);">
+              <h3 class="data-title" style="color:var(--accent-red);">ローカルデータ初期化</h3>
+              <div id="reset-confirm-area" class="btn-row"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
