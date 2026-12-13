@@ -12,7 +12,7 @@ import {
 } from './core/types';
 import { CanvasRenderer, type GestureVisual } from './ui/canvasRenderer';
 import {
-  getSession, initAuth, loadProfileRecord, postShareToBluesky,
+  getSession, initAuth, loadProfileRecord, openBlueskyShareIntent,
   savePlayRecord, saveProfileRecord, signIn, signOut,
 } from './atproto/client';
 import { fetchStats, reportPlay, type StraitStats } from './stats/client';
@@ -264,16 +264,14 @@ function handleAfterReveal(newlyOpened: number, hitMine: boolean, won: boolean) 
     if (unlocked.length > 0) { updateHeaderAchBadge(); unlocked.forEach((a) => showToast(`🏆 実績解除: ${a.icon} ${a.name}`)); }
     updateHeaderUI(); updateTickerUI();
     const sign = econ.deltaCrisis > 0 ? '+' : '';
-    const shareHtml = getSession() ? `<button type="button" id="btn-share-bsky" class="share-btn">🦋 戦果をシェア</button>` : '';
+    const shareHtml = `<button type="button" id="btn-share-bsky" class="share-btn">🦋 戦果をシェア</button>`;
     statusBanner.innerHTML = `<div class="banner-top"><div><span class="rating-tag">${econ.ratingLabel}</span> ${econ.sweptArea.toFixed(1)} NM² (${econ.pct}%)｜危機${sign}${econ.deltaCrisis} / $${econ.brent.toFixed(1)}</div>${shareHtml}</div><div class="banner-sub">${econ.headline}</div>`;
     statusBanner.className = `status-banner ${econ.bannerType}`;
-    document.getElementById('btn-share-bsky')?.addEventListener('click', async (ev) => {
-      const btn = ev.currentTarget as HTMLButtonElement; btn.disabled = true;
-      try {
-        const rateStr = globalStats ? `国際航路稼働率 ${globalStats.operatingRate}%` : '';
-        await postShareToBluesky(`【Strait Sweeper】${PRESETS[currentDiff].name}海域 ${econ.ratingLabel}（${econ.sweptArea.toFixed(1)} NM² / ${econ.pct}% / ${elapsedSeconds}秒）\n${rateStr}\n${APP_URL}`);
-        btn.textContent = '✓ 投稿済み'; showToast('🦋 Blueskyに戦果を投稿しました');
-      } catch { btn.disabled = false; showToast('投稿に失敗しました'); }
+    document.getElementById('btn-share-bsky')?.addEventListener('click', () => {
+      const rateStr = globalStats ? `国際航路稼働率 ${globalStats.operatingRate}%
+` : '';
+      openBlueskyShareIntent(`【Strait Sweeper】${PRESETS[currentDiff].name}海域 ${econ.ratingLabel}（${econ.sweptArea.toFixed(1)} NM² / ${econ.pct}% / ${elapsedSeconds}秒）
+${rateStr}${APP_URL}`);
     });
     void syncSortieToAtProto(won, board.revealedCount);
     requestAnimationFrame(updateScrollRailUI);

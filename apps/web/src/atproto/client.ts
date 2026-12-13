@@ -118,9 +118,7 @@ export async function loadProfileRecord(): Promise<{
   }
 }
 
-export async function postShareToBluesky(text: string): Promise<string> {
-  if (!currentSession) throw new Error('Not signed in');
-  const agent = new Agent(currentSession);
-  const res = await agent.post({ text, createdAt: new Date().toISOString() });
-  return res.uri;
+export function openBlueskyShareIntent(text: string): void {
+  const url = `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
