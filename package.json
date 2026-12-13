@@ -6,5 +6,6 @@
     "dev:worker": "pnpm --filter worker dev",
     "build:web": "pnpm --filter web build",
     "test:web": "pnpm --filter web test"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
